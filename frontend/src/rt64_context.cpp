@@ -49,10 +49,11 @@ static void apply_graphics_config(RT64::UserConfiguration& u) {
         { "Display", U::RefreshRate::Display } }, u.refreshRate);
     u.developerMode = g_config.developerMode; // read at setup only
 #if defined(__APPLE__)
-    // RT64's idle work (a dummy compute dispatch about every millisecond) crashed the Intel Mac driver
-    // on macOS 11 in the Tetrisphere and Beetle Adventure Racing ports. <PREFIX>RT64_IDLE_WORK=1 turns it on.
-    static const bool idle_work = std::getenv((g_game.env_prefix + "RT64_IDLE_WORK").c_str()) != nullptr;
-    u.idleWorkActive = idle_work;
+    // RT64's idle work keeps the GPU clocked up: without it Racer's frame rate kept dropping on an Intel
+    // Mac with Big Sur. It crashed the Intel driver in the Tetrisphere and Beetle Adventure Racing ports,
+    // so <PREFIX>RT64_NO_IDLE_WORK=1 turns it off.
+    static const bool no_idle_work = std::getenv((g_game.env_prefix + "RT64_NO_IDLE_WORK").c_str()) != nullptr;
+    if (no_idle_work) u.idleWorkActive = false;
 #endif
     u.validate();
 }
