@@ -6,7 +6,7 @@ don't need Vulkan or MoltenVK.
 
 **Status:** the Big Sur changes are carried over from the Tetrisphere and Beetle Adventure Racing
 ports, which run on an Intel Mac with Big Sur. CI compiles them for x86_64 with macOS 11 as the
-target, but they haven't been built with Xcode 13 or played on a Big Sur Mac yet.
+target, and they build with Xcode 13.2.1 on an Intel Mac (Iris Plus) with Big Sur, where the game runs.
 
 ## What you need
 
@@ -61,6 +61,7 @@ All of these apply only on macOS.
 | 3D draws always blend through the shader's second output | `rt64.patch` | Intel Mac drivers otherwise store no depth for RT64's 3D draws, so hidden surfaces show through | `RT64_NO_DUAL_SOURCE_WORKAROUND=1` |
 | RT64's idle work is off | `frontend/src/rt64_context.cpp` | the Intel driver crashed in that background dispatch | `SWE1R_RT64_IDLE_WORK=1` |
 | SDL's HIDAPI controller drivers are off | `frontend/src/app.cpp` | with a generic USB pad, SDL wrote past a buffer and crashed at random | `SDL_JOYSTICK_HIDAPI=1` |
+| The game ends without `SDL_Quit` | `frontend/src/app.cpp` | SDL's video shutdown ran a leftover main-queue block that threw, so quitting aborted (seen on an Intel Mac with Big Sur) | — |
 | Depth diagnostics | `plume.patch` (`plume_depth_debug.h`) | for chasing depth bugs on Intel GPUs | on with `PLUME_DEBUG_DEPTH=1` |
 
 Already right in Racer, so not changed: the window isn't high-DPI, RT64 gets the `CAMetalLayer`

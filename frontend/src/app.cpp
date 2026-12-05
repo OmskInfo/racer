@@ -277,8 +277,12 @@ int run(const GameInfo& game, recomp::Configuration& cfg, int argc, char** argv)
 
     recomp::start(cfg); // returns when the program exits
 
+#if !defined(__APPLE__)
     if (g_window) SDL_DestroyWindow(g_window);
     SDL_Quit();
+#endif
+    // macOS skips SDL_Quit: its Cocoa_VideoQuit drains the main dispatch queue, and a block left
+    // there threw and aborted the game at quit (Intel Mac, Big Sur). _Exit closes the window anyway.
     // The game's own threads are never joined and may still be running: end here, before static
     // destructors pull globals out from under them (a crash at exit on Linux and macOS). Saves,
     // config and RT64 are already shut down.
