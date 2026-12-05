@@ -337,7 +337,7 @@ void launcher() {
     if (wide_button("Settings")) { g_settings_back = Screen::Launcher; show(Screen::Settings); }
     if (wide_button("Quit")) quit();
     ImGui::Spacing();
-    ImGui::TextDisabled("F11: fullscreen   Esc / Back: menu in game");
+    ImGui::TextDisabled("F11: fullscreen   Esc: menu in game");
     ImGui::End();
 }
 
@@ -542,7 +542,7 @@ void menu() {
     ImGui::End();
 }
 
-// Esc / the controller's Back or Guide button.
+// Esc (and on Android the controller's Back or Guide). On desktop no controller button opens the menu, so all of them stay free for the game.
 void back_pressed() {
     if (!g_capture_button.empty()) { g_capture_button.clear(); return; }
     switch (g_screen) {
@@ -558,8 +558,7 @@ bool capture(const SDL_Event& e) {
     std::string input;
     if (g_capture_keyboard && e.type == SDL_KEYDOWN && e.key.keysym.scancode != SDL_SCANCODE_ESCAPE) {
         input = SDL_GetScancodeName(e.key.keysym.scancode);
-    } else if (!g_capture_keyboard && e.type == SDL_CONTROLLERBUTTONDOWN &&
-               e.cbutton.button != SDL_CONTROLLER_BUTTON_BACK && e.cbutton.button != SDL_CONTROLLER_BUTTON_GUIDE) {
+    } else if (!g_capture_keyboard && e.type == SDL_CONTROLLERBUTTONDOWN) {
         input = SDL_GameControllerGetStringForButton((SDL_GameControllerButton)e.cbutton.button);
     } else if (!g_capture_keyboard && e.type == SDL_CONTROLLERAXISMOTION && std::abs(e.caxis.value) > 24000) {
         input = std::string(e.caxis.value > 0 ? "+" : "-") + SDL_GameControllerGetStringForAxis((SDL_GameControllerAxis)e.caxis.axis);
@@ -659,8 +658,12 @@ bool ui_handle_event(const SDL_Event& e) {
         return true;
     }
     if (!g_capture_button.empty() && capture(e)) return true;
-    bool back = (e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_ESCAPE && !e.key.repeat) ||
-        (e.type == SDL_CONTROLLERBUTTONDOWN && (e.cbutton.button == SDL_CONTROLLER_BUTTON_BACK || e.cbutton.button == SDL_CONTROLLER_BUTTON_GUIDE));
+    bool back = e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_ESCAPE && !e.key.repeat;
+#if defined(__ANDROID__)
+    // Android has no Esc key, so there the controller's Back and Guide buttons still open the menu.
+    back = back || (e.type == SDL_CONTROLLERBUTTONDOWN &&
+        (e.cbutton.button == SDL_CONTROLLER_BUTTON_BACK || e.cbutton.button == SDL_CONTROLLER_BUTTON_GUIDE));
+#endif
     if (back) back_pressed();
     std::lock_guard lock{ g_mutex };
     ImGui::SetCurrentContext(g_ctx);

@@ -226,7 +226,7 @@ cd build/RelWithDebInfo && ./SWE1Racer.exe
 
 ## Playing
 
-The exe opens a launcher: **Play**, **Host a game** / **Join** for netplay, and **Settings** (controls, graphics, netplay). In game, **Esc** or the controller's **Back** button opens the menu (Resume, Settings, Quit). `--play` skips the launcher. The game keeps running behind the menu.
+The exe opens a launcher: **Play**, **Host a game** / **Join** for netplay, and **Settings** (controls, graphics, netplay). In game, **Esc** opens the menu (Resume, Settings, Quit); on Android the controller's **Back** button does. Every controller button can be bound to the game. `--play` skips the launcher. The game keeps running behind the menu.
 
 | Launcher | In-game menu | Graphics settings |
 |---|---|---|
