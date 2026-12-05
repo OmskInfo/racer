@@ -62,6 +62,7 @@ All of these apply only on macOS.
 | RT64's idle work is off | `frontend/src/rt64_context.cpp` | the Intel driver crashed in that background dispatch | `SWE1R_RT64_IDLE_WORK=1` |
 | SDL's HIDAPI controller drivers are off | `frontend/src/app.cpp` | with a generic USB pad, SDL wrote past a buffer and crashed at random | `SDL_JOYSTICK_HIDAPI=1` |
 | The game ends without `SDL_Quit` | `frontend/src/app.cpp` | SDL's video shutdown ran a leftover main-queue block that threw, so quitting aborted (seen on an Intel Mac with Big Sur) | — |
+| SDL loads SDL_GameControllerDB from beside the game (all desktop builds) | `assets/controllers/`, `frontend/src/app.cpp`, `CMakeLists.txt` | without it a generic USB pad is a bare joystick with no button layout, and the game ignores it. The log names such a pad and its GUID | point `SDL_GAMECONTROLLERCONFIG_FILE` at another file |
 | Anti-aliasing defaults to Off before macOS 13 | `frontend/src/config.cpp` | with MSAA on, the picture filled with noise from the bar screen onward (Intel Mac, Big Sur). RT64 recreates its MSAA render targets when the game changes resolution, and Beetle Adventure Racing measured the same corruption after a resize. MSAA off stays clean | pick MSAA in Settings (a saved choice wins) |
 | Depth diagnostics | `plume.patch` (`plume_depth_debug.h`) | for chasing depth bugs on Intel GPUs | on with `PLUME_DEBUG_DEPTH=1` |
 

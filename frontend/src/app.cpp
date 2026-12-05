@@ -16,6 +16,7 @@
 #ifdef __ANDROID__
 #include <unistd.h>
 #endif
+#include <filesystem>
 #include <fstream>
 #include <string>
 #include <vector>
@@ -50,6 +51,13 @@ ultramodern::gfx_callbacks_t::gfx_data_t create_gfx() {
     // random (Beetle Adventure Racing port). SDL_JOYSTICK_HIDAPI=1 in the environment still turns them on.
     SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI, "0");
 #endif
+    // SDL_GameControllerDB beside the executable (licenses/controller-db/): button layouts for pads
+    // SDL doesn't know itself, such as generic USB pads. Read when the controller subsystem starts.
+    if (char* base = SDL_GetBasePath()) {
+        const std::string db = std::string(base) + "gamecontrollerdb.txt";
+        SDL_free(base);
+        if (std::filesystem::exists(db)) SDL_SetHint(SDL_HINT_GAMECONTROLLERCONFIG_FILE, db.c_str());
+    }
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_AUDIO) < 0) {
         fprintf(stderr, "Failed to initialize SDL2: %s\n", SDL_GetError());
         std::exit(1);

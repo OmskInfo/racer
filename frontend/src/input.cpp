@@ -188,6 +188,13 @@ void input_handle_event(const SDL_Event& e) {
             printf("[input] controller %zu connected: %s\n", g_pads.size() - 1, SDL_GameControllerName(gc));
             assign_pads();
         }
+    } else if (e.type == SDL_JOYDEVICEADDED && !SDL_IsGameController(e.jdevice.which)) {
+        // A pad SDL has no button layout for is a bare joystick, which the game can't use. Log its
+        // GUID, which is what a mapping in gamecontrollerdb.txt is matched on.
+        char guid[64];
+        SDL_JoystickGetGUIDString(SDL_JoystickGetDeviceGUID(e.jdevice.which), guid, sizeof(guid));
+        const char* name = SDL_JoystickNameForIndex(e.jdevice.which);
+        printf("[input] joystick without a controller mapping, ignored: %s (guid %s)\n", name ? name : "?", guid);
     } else if (e.type == SDL_CONTROLLERDEVICEREMOVED) {
         std::lock_guard lock{ g_mutex };
         auto it = std::find_if(g_pads.begin(), g_pads.end(), [&](const Pad& p) { return p.id == e.cdevice.which; });

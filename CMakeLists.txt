@@ -155,6 +155,12 @@ if(WIN32)
         $<TARGET_FILE_DIR:SWE1Racer>)
 endif()
 
+# Controller layouts SDL loads at startup (frontend/src/app.cpp), from SDL_GameControllerDB.
+if(NOT ANDROID)
+    add_custom_command(TARGET SWE1Racer POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${CMAKE_SOURCE_DIR}/assets/controllers/gamecontrollerdb.txt $<TARGET_FILE_DIR:SWE1Racer>)
+endif()
+
 if(APPLE AND SDL2_FRAMEWORK_PARENT)
     set_target_properties(SWE1Racer PROPERTIES BUILD_RPATH "${SDL2_FRAMEWORK_PARENT}")
 endif()
