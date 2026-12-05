@@ -62,6 +62,7 @@ std::array<SDL_JoystickID, 4> g_slot{ -1, -1, -1, -1 }; // the pad each auto pla
 std::array<Mode, 4> g_mode{};
 std::array<int, 4> g_index{ -1, -1, -1, -1 };           // Mode::Controller: index into g_pads
 float g_deadzone = 0.15f;
+float g_stick_sensitivity = 1.0f;
 
 // "a" / "leftshoulder" -> button; "+lefttrigger" / "-righty" -> axis direction.
 bool parse_pad_input(const std::string& s, PadInput& in) {
@@ -172,6 +173,7 @@ void input_rebuild() {
         g_index[p] = pc.controller;
     }
     g_deadzone = (float)g_config.deadzone;
+    g_stick_sensitivity = std::clamp((float)g_config.stickSensitivity, 0.3f, 1.0f);
     assign_pads();
 }
 
@@ -236,7 +238,9 @@ bool input_get(int port, uint16_t* buttons, float* x, float* y) {
         float sx = axis(s.pad, SDL_CONTROLLER_AXIS_LEFTX), sy = -axis(s.pad, SDL_CONTROLLER_AXIS_LEFTY);
         float mag = std::sqrt(sx * sx + sy * sy);
         if (mag > g_deadzone) {
-            float scale = std::min(1.0f, (mag - g_deadzone) / (1.0f - g_deadzone)) / mag;
+            // Sensitivity below 1 spreads the game's steering over more of the stick's travel: games
+            // such as Racer reach full lock well before the N64 stick's edge.
+            float scale = std::min(1.0f, (mag - g_deadzone) / (1.0f - g_deadzone)) * g_stick_sensitivity / mag;
             *x += sx * scale;
             *y += sy * scale;
         }

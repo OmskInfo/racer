@@ -124,6 +124,7 @@ void load_config(const std::filesystem::path& path) {
 
     const json in = j.value("input", json::object());
     read(in, "deadzone", c.deadzone);
+    read(in, "stickSensitivity", c.stickSensitivity);
     if (in.contains("players") && in["players"].is_array()) {
         for (size_t i = 0; i < c.players.size() && i < in["players"].size(); i++) {
             read(in["players"][i], "device", c.players[i].device);
@@ -162,7 +163,7 @@ void save_config() {
     json players = json::array();
     for (auto& p : c.players) players.push_back({ { "device", p.device }, { "controller", p.controller } });
     out["input"] = {
-        { "deadzone", c.deadzone }, { "players", players },
+        { "deadzone", c.deadzone }, { "stickSensitivity", c.stickSensitivity }, { "players", players },
         { "controllerBindings", c.controllerBindings }, { "keyboardBindings", c.keyboardBindings },
     };
     out["audio"] = { { "volume", c.volume } };

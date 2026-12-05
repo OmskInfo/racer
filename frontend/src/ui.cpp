@@ -378,6 +378,9 @@ const std::pair<const char*, const char*> kBindRows[] = {
 void controls_tab() {
     float dz = (float)g_config.deadzone;
     if (ImGui::SliderFloat("Stick deadzone", &dz, 0.0f, 0.5f, "%.2f")) { g_config.deadzone = dz; input_rebuild(); }
+    float sens = (float)g_config.stickSensitivity;
+    if (ImGui::SliderFloat("Stick sensitivity", &sens, 0.3f, 1.0f, "%.2f")) { g_config.stickSensitivity = sens; input_rebuild(); }
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Lower values make full lock need more of the stick's travel, for finer steering.");
 
     ImGui::SeparatorText("Players");
     std::vector<std::string> pads = input_controller_names();

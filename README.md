@@ -252,6 +252,7 @@ Settings change `swe1racer.json` (in the working directory, created on first run
 | graphics | `texturePacks` | load packs from `texture-packs/` (default `true`) |
 | graphics | `developerMode` | RT64 inspector, including texture dumping |
 | input | `deadzone` | stick deadzone, `0.15` by default |
+| input | `stickSensitivity` | `1.0` by default; lower (down to `0.3`) needs more of the stick's travel to reach full lock, for finer steering |
 | input | `players[0..3].device` | `auto` (default), `controller` (with `controller`: index), `keyboard`, `none` |
 | input | `controllerBindings` / `keyboardBindings` | N64 button name to a list of SDL inputs, e.g. `"A": ["a", "+righttrigger"]` or `"A": ["Space"]` |
 | audio | `volume` | `0` (muted) to `1`, `0.8` by default |
