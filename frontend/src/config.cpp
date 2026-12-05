@@ -1,7 +1,12 @@
 #include "config.hpp"
 
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
+
+#if defined(__APPLE__)
+#include <sys/sysctl.h>
+#endif
 
 #include "json/json.hpp"
 
@@ -55,10 +60,24 @@ Bindings default_keyboard_bindings() {
     };
 }
 
+#if defined(__APPLE__)
+// Before macOS 13, Metal has only Tier 1 argument buffers. There, on Intel Macs with Big Sur, MSAA
+// render targets that RT64 recreates mid-session (Racer switches its VI width between menus) filled
+// the picture with noise, while MSAA off stayed clean. A saved setting still wins.
+static bool macos_before_13() {
+    char version[32] = {};
+    size_t size = sizeof(version);
+    return sysctlbyname("kern.osproductversion", version, &size, nullptr, 0) == 0 && std::atoi(version) < 13;
+}
+#endif
+
 void load_config(const std::filesystem::path& path) {
     g_path = path;
     Config& c = g_config;
     c = Config{};
+#if defined(__APPLE__)
+    if (macos_before_13()) c.antialiasing = "None";
+#endif
     c.controllerBindings = g_game.controller_bindings.empty() ? default_controller_bindings() : g_game.controller_bindings;
     c.keyboardBindings = g_game.keyboard_bindings.empty() ? default_keyboard_bindings() : g_game.keyboard_bindings;
 
