@@ -231,11 +231,24 @@ bool input_get(int port, uint16_t* buttons, float* x, float* y) {
         *x += (held(3) ? 1.0f : 0.0f) - (held(2) ? 1.0f : 0.0f);
     }
     if (s.pad) {
-        auto held = [&](int dir) { for (const PadInput& in : g_stick_pad[dir]) if (pad_held(s.pad, in)) return true; return false; };
-        // Racer binds the d-pad to the stick too. A generic pad in digital mode reports its stick as the
-        // d-pad, so the sensitivity applies here as well.
-        *y += ((held(0) ? 1.0f : 0.0f) - (held(1) ? 1.0f : 0.0f)) * g_stick_sensitivity;
-        *x += ((held(3) ? 1.0f : 0.0f) - (held(2) ? 1.0f : 0.0f)) * g_stick_sensitivity;
+        // How far a stick direction's bindings push: 1 for a button, the deflection for an axis. The
+        // left stick is skipped, because the analog path below already reads it. Read as a button it
+        // jumped to full lock at half travel.
+        auto amount = [&](int dir) {
+            float best = 0.0f;
+            for (const PadInput& in : g_stick_pad[dir]) {
+                if (in.button != SDL_CONTROLLER_BUTTON_INVALID) {
+                    if (SDL_GameControllerGetButton(s.pad, in.button)) best = 1.0f;
+                    continue;
+                }
+                if (in.axis == SDL_CONTROLLER_AXIS_LEFTX || in.axis == SDL_CONTROLLER_AXIS_LEFTY) continue;
+                float v = axis(s.pad, in.axis) * in.sign;
+                if (v > g_deadzone) best = std::max(best, std::min(1.0f, (v - g_deadzone) / (1.0f - g_deadzone)));
+            }
+            return best * g_stick_sensitivity;
+        };
+        *y += amount(0) - amount(1);
+        *x += amount(3) - amount(2);
         // Radial deadzone, rescaled so the stick still reaches full deflection.
         float sx = axis(s.pad, SDL_CONTROLLER_AXIS_LEFTX), sy = -axis(s.pad, SDL_CONTROLLER_AXIS_LEFTY);
         float mag = std::sqrt(sx * sx + sy * sy);
