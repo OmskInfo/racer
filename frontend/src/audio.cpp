@@ -51,6 +51,10 @@ void queue_samples(int16_t* data, size_t count) {
     // ponytail: in deterministic mode game time and the sound card drift apart slowly; drop a buffer
     // when the queue passes 200 ms rather than resampling.
     if (det_enabled() && SDL_GetQueuedAudioSize(g_device) > g_rate * kBytesPerFrame / 5) return;
+    // Otherwise drop a buffer past 150 ms. get_frames_remaining caps what the game sees, so after a
+    // hitch it keeps mixing a full frame and the backlog never drains: sound effects lagged further
+    // behind with every slow frame (seen on an Intel Mac).
+    if (!det_enabled() && SDL_GetQueuedAudioSize(g_device) > g_rate * kBytesPerFrame * 3 / 20) return;
 
     static std::vector<float> out;
     out.resize(count);
@@ -82,7 +86,7 @@ size_t queued_frames() {
 // Never report more than two video frames' worth. Real hardware never has more queued than that,
 // and games mix "a frame minus what's queued" in 16 bits: Racer's mixer wraps a big backlog (after a
 // hitch) into a huge positive count, overflows its command list and halts forever. Reporting
-// "plenty" makes the game mix its minimum, so a backlog drains on its own.
+// "plenty" makes the game mix its minimum. A backlog that still builds up is trimmed in queue_samples.
 size_t get_frames_remaining() {
     return std::min(queued_frames(), (size_t)(g_rate / 30));
 }

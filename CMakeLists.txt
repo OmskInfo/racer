@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
 
 # The RSP vector unit code (librecomp, aspMain) uses SSE4.1 on x86; MSVC needs no flag for it.
-if(NOT MSVC AND CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
+if(NOT MSVC AND (CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64" OR CMAKE_OSX_ARCHITECTURES STREQUAL "x86_64"))
     add_compile_options(-msse4.1)
 endif()
 
@@ -50,6 +50,20 @@ set_target_properties(SDL2::SDL2 PROPERTIES
     INTERFACE_INCLUDE_DIRECTORIES "${SDL2_DIR_WIN}/include")
 add_library(SDL2::SDL2main STATIC IMPORTED)
 set_target_properties(SDL2::SDL2main PROPERTIES IMPORTED_LOCATION "${SDL2_DIR_WIN}/lib/x64/SDL2main.lib")
+endif()
+
+# =============================================================================
+# macOS: Xcode 13 (the newest on Big Sur) and SDL2.framework. docs/BUILD_MACOS.md.
+# =============================================================================
+if(APPLE)
+    # Xcode 13's libc++ doesn't include standard headers indirectly the way newer ones do, and the
+    # toolkits rely on that. Must come before the add_subdirectory calls below.
+    add_compile_options("$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:-include${CMAKE_SOURCE_DIR}/include/macos/macos_libcxx_prelude.h>")
+    # SDL2.framework (SDL2_DIR = <framework>/Resources/CMake) links through @rpath, so the game
+    # looks for it in the folder that holds the framework.
+    if(SDL2_DIR MATCHES "^(.*)/SDL2\\.framework/")
+        set(SDL2_FRAMEWORK_PARENT "${CMAKE_MATCH_1}")
+    endif()
 endif()
 
 # =============================================================================
@@ -139,4 +153,14 @@ if(WIN32)
         ${RT64_DIR}/src/contrib/dxc/bin/x64/dxil.dll ${RT64_DIR}/src/contrib/dxc/bin/x64/dxcompiler.dll
         ${SDL2_DIR_WIN}/lib/x64/SDL2.dll
         $<TARGET_FILE_DIR:SWE1Racer>)
+endif()
+
+# Controller layouts SDL loads at startup (frontend/src/app.cpp), from SDL_GameControllerDB.
+if(NOT ANDROID)
+    add_custom_command(TARGET SWE1Racer POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${CMAKE_SOURCE_DIR}/assets/controllers/gamecontrollerdb.txt $<TARGET_FILE_DIR:SWE1Racer>)
+endif()
+
+if(APPLE AND SDL2_FRAMEWORK_PARENT)
+    set_target_properties(SWE1Racer PROPERTIES BUILD_RPATH "${SDL2_FRAMEWORK_PARENT}")
 endif()

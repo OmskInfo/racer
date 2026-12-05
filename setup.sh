@@ -60,7 +60,13 @@ if [ $MAC = 1 ]; then
     fail "Xcode is needed (for its Metal shader compiler). Install Xcode from the App Store, open it once, run 'xcodebuild -downloadComponent MetalToolchain' if it asks for the Metal toolchain, then run Setup again."
   missing=""
   for t in cmake ninja python3; do have $t || missing="$missing $t"; done
-  [ -e "$(brew --prefix 2>/dev/null)/lib/cmake/SDL2/SDL2Config.cmake" ] || missing="$missing sdl2"
+  # SDL2: the official SDL2.framework (from SDL's .dmg) if there is one, else Homebrew's.
+  SDL2_FW=""
+  for f in "$ROOT/.local/macos/SDL2.framework" "$HOME/Library/Frameworks/SDL2.framework" /Library/Frameworks/SDL2.framework; do
+    [ -e "$f/Resources/CMake/sdl2-config.cmake" ] || [ -e "$f/Resources/CMake/SDL2Config.cmake" ] || continue
+    SDL2_FW=$f; break
+  done
+  [ -n "$SDL2_FW" ] || [ -e "$(brew --prefix 2>/dev/null)/lib/cmake/SDL2/SDL2Config.cmake" ] || missing="$missing sdl2"
   if [ -n "$missing" ]; then
     have brew || fail "these are missing:$missing. Install Homebrew (https://brew.sh), then run Setup again."
     ask "These are needed to build the game and aren't installed:$missing. Install them with Homebrew?" || fail "install$missing, then run Setup again."
@@ -98,6 +104,8 @@ for t in N64Recomp N64ModernRuntime rt64; do
   [ -d "deps/$t/.git" ] && continue
   run "downloading $t failed (no internet, or see the log)" git clone --recurse-submodules --branch main "https://github.com/sp00nznet/$t" "deps/$t"
 done
+# macOS: fixes for Xcode 13 (Big Sur) and Intel Mac GPU drivers, in patches/macos/.
+[ $MAC = 1 ] && run "patching the toolkits for macOS failed" bash scripts/macos-patch-deps.sh
 
 # ---------------------------------------------------------------------------------------------
 step "Building the recompiler"
@@ -125,8 +133,13 @@ fi
 
 # ---------------------------------------------------------------------------------------------
 step "Building (the first build takes 20 to 40 minutes)"
-compilers=""; [ $MAC = 0 ] && compilers="-DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++"
-run "configuring the game failed" cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo $compilers
+compilers=(-DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++)
+if [ $MAC = 1 ]; then
+  # macOS 11 (Big Sur) and up, for this Mac's processor.
+  compilers=(-DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 "-DCMAKE_OSX_ARCHITECTURES=$(uname -m)")
+  [ -n "$SDL2_FW" ] && compilers+=("-DSDL2_DIR=$SDL2_FW/Resources/CMake")
+fi
+run "configuring the game failed" cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo "${compilers[@]}"
 run "building the game failed" cmake --build build --target SWE1Racer
 
 # ---------------------------------------------------------------------------------------------

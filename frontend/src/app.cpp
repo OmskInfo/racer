@@ -16,6 +16,7 @@
 #ifdef __ANDROID__
 #include <unistd.h>
 #endif
+#include <filesystem>
 #include <fstream>
 #include <string>
 #include <vector>
@@ -45,6 +46,18 @@ ultramodern::gfx_callbacks_t::gfx_data_t create_gfx() {
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
     // Keep reading controllers when the window isn't focused (remote desktop, a second monitor).
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+#if defined(__APPLE__)
+    // With a generic USB pad, SDL's HIDAPI drivers wrote past an SDL buffer on macOS 11 and crashed at
+    // random (Beetle Adventure Racing port). SDL_JOYSTICK_HIDAPI=1 in the environment still turns them on.
+    SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI, "0");
+#endif
+    // SDL_GameControllerDB beside the executable (licenses/controller-db/): button layouts for pads
+    // SDL doesn't know itself, such as generic USB pads. Read when the controller subsystem starts.
+    if (char* base = SDL_GetBasePath()) {
+        const std::string db = std::string(base) + "gamecontrollerdb.txt";
+        SDL_free(base);
+        if (std::filesystem::exists(db)) SDL_SetHint(SDL_HINT_GAMECONTROLLERCONFIG_FILE, db.c_str());
+    }
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_AUDIO) < 0) {
         fprintf(stderr, "Failed to initialize SDL2: %s\n", SDL_GetError());
         std::exit(1);
@@ -272,8 +285,12 @@ int run(const GameInfo& game, recomp::Configuration& cfg, int argc, char** argv)
 
     recomp::start(cfg); // returns when the program exits
 
+#if !defined(__APPLE__)
     if (g_window) SDL_DestroyWindow(g_window);
     SDL_Quit();
+#endif
+    // macOS skips SDL_Quit: its Cocoa_VideoQuit drains the main dispatch queue, and a block left
+    // there threw and aborted the game at quit (Intel Mac, Big Sur). _Exit closes the window anyway.
     // The game's own threads are never joined and may still be running: end here, before static
     // destructors pull globals out from under them (a crash at exit on Linux and macOS). Saves,
     // config and RT64 are already shut down.

@@ -47,6 +47,7 @@ struct Config {
 
     // Input
     double deadzone = 0.15;
+    double stickSensitivity = 1.0; // full stick reaches this share of the N64 stick's range
     std::array<PlayerConfig, 4> players{};
     Bindings controllerBindings;
     Bindings keyboardBindings;

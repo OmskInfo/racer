@@ -62,6 +62,7 @@ std::array<SDL_JoystickID, 4> g_slot{ -1, -1, -1, -1 }; // the pad each auto pla
 std::array<Mode, 4> g_mode{};
 std::array<int, 4> g_index{ -1, -1, -1, -1 };           // Mode::Controller: index into g_pads
 float g_deadzone = 0.15f;
+float g_stick_sensitivity = 1.0f;
 
 // "a" / "leftshoulder" -> button; "+lefttrigger" / "-righty" -> axis direction.
 bool parse_pad_input(const std::string& s, PadInput& in) {
@@ -172,6 +173,7 @@ void input_rebuild() {
         g_index[p] = pc.controller;
     }
     g_deadzone = (float)g_config.deadzone;
+    g_stick_sensitivity = std::clamp((float)g_config.stickSensitivity, 0.3f, 1.0f);
     assign_pads();
 }
 
@@ -188,6 +190,13 @@ void input_handle_event(const SDL_Event& e) {
             printf("[input] controller %zu connected: %s\n", g_pads.size() - 1, SDL_GameControllerName(gc));
             assign_pads();
         }
+    } else if (e.type == SDL_JOYDEVICEADDED && !SDL_IsGameController(e.jdevice.which)) {
+        // A pad SDL has no button layout for is a bare joystick, which the game can't use. Log its
+        // GUID, which is what a mapping in gamecontrollerdb.txt is matched on.
+        char guid[64];
+        SDL_JoystickGetGUIDString(SDL_JoystickGetDeviceGUID(e.jdevice.which), guid, sizeof(guid));
+        const char* name = SDL_JoystickNameForIndex(e.jdevice.which);
+        printf("[input] joystick without a controller mapping, ignored: %s (guid %s)\n", name ? name : "?", guid);
     } else if (e.type == SDL_CONTROLLERDEVICEREMOVED) {
         std::lock_guard lock{ g_mutex };
         auto it = std::find_if(g_pads.begin(), g_pads.end(), [&](const Pad& p) { return p.id == e.cdevice.which; });
@@ -222,14 +231,31 @@ bool input_get(int port, uint16_t* buttons, float* x, float* y) {
         *x += (held(3) ? 1.0f : 0.0f) - (held(2) ? 1.0f : 0.0f);
     }
     if (s.pad) {
-        auto held = [&](int dir) { for (const PadInput& in : g_stick_pad[dir]) if (pad_held(s.pad, in)) return true; return false; };
-        *y += (held(0) ? 1.0f : 0.0f) - (held(1) ? 1.0f : 0.0f);
-        *x += (held(3) ? 1.0f : 0.0f) - (held(2) ? 1.0f : 0.0f);
+        // How far a stick direction's bindings push: 1 for a button, the deflection for an axis. The
+        // left stick is skipped, because the analog path below already reads it. Read as a button it
+        // jumped to full lock at half travel.
+        auto amount = [&](int dir) {
+            float best = 0.0f;
+            for (const PadInput& in : g_stick_pad[dir]) {
+                if (in.button != SDL_CONTROLLER_BUTTON_INVALID) {
+                    if (SDL_GameControllerGetButton(s.pad, in.button)) best = 1.0f;
+                    continue;
+                }
+                if (in.axis == SDL_CONTROLLER_AXIS_LEFTX || in.axis == SDL_CONTROLLER_AXIS_LEFTY) continue;
+                float v = axis(s.pad, in.axis) * in.sign;
+                if (v > g_deadzone) best = std::max(best, std::min(1.0f, (v - g_deadzone) / (1.0f - g_deadzone)));
+            }
+            return best * g_stick_sensitivity;
+        };
+        *y += amount(0) - amount(1);
+        *x += amount(3) - amount(2);
         // Radial deadzone, rescaled so the stick still reaches full deflection.
         float sx = axis(s.pad, SDL_CONTROLLER_AXIS_LEFTX), sy = -axis(s.pad, SDL_CONTROLLER_AXIS_LEFTY);
         float mag = std::sqrt(sx * sx + sy * sy);
         if (mag > g_deadzone) {
-            float scale = std::min(1.0f, (mag - g_deadzone) / (1.0f - g_deadzone)) / mag;
+            // Sensitivity below 1 spreads the game's steering over more of the stick's travel: games
+            // such as Racer reach full lock well before the N64 stick's edge.
+            float scale = std::min(1.0f, (mag - g_deadzone) / (1.0f - g_deadzone)) * g_stick_sensitivity / mag;
             *x += sx * scale;
             *y += sy * scale;
         }

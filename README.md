@@ -189,7 +189,7 @@ make progress
 
 **The easy way:** the Racer installer from this repo's [Releases](../../releases) (built by [recomp-launcher](https://github.com/sp00nznet/recomp-launcher)) finds your ROM, builds everything and gives you a Play button. Or put your USA `.z64` in this folder and double-click **`Setup.cmd`**: it installs what's missing (Git, Python, CMake, the Visual Studio C++ build tools, after asking), fetches the toolkits into `deps/`, recompiles, builds, and leaves `Star Wars Episode I Racer (recomp).cmd` to play. `powershell -File tools\setup.ps1 -Yes -Game <folder>` runs it with no questions; a rerun resumes where it stopped, and `logs\setup.log` has the details. Nothing from the game is downloaded or committed: the build is made from your ROM on your machine.
 
-**Linux and macOS:** the installer works there too, or run **`./setup.sh`** (`--yes --game <folder>` for no questions): the same steps, and it leaves `Star Wars Episode I Racer (recomp).sh` (`.command` on macOS) to play. On Linux it installs Clang, CMake, Ninja and the SDL2, GTK 3, X11 and Xrandr development packages with apt, dnf or pacman after asking, and the game draws with Vulkan (X11, or XWayland under Wayland). On macOS it needs Xcode for its Metal shader compiler and installs CMake, Ninja and SDL2 with Homebrew; the game draws with Metal. The crash-trace tools (`SWE1R_STACKDUMP`, `SWE1R_WATCH`) are Windows only.
+**Linux and macOS:** the installer works there too, or run **`./setup.sh`** (`--yes --game <folder>` for no questions): the same steps, and it leaves `Star Wars Episode I Racer (recomp).sh` (`.command` on macOS) to play. On Linux it installs Clang, CMake, Ninja and the SDL2, GTK 3, X11 and Xrandr development packages with apt, dnf or pacman after asking, and the game draws with Vulkan (X11, or XWayland under Wayland). On macOS it needs Xcode for its Metal shader compiler and installs CMake, Ninja and SDL2 with Homebrew (or uses an `SDL2.framework`); the game draws with Metal. Intel Macs with Big Sur build with Xcode 13.2.1: see [docs/BUILD_MACOS.md](docs/BUILD_MACOS.md). The crash-trace tools (`SWE1R_STACKDUMP`, `SWE1R_WATCH`) are Windows only.
 
 **Other machines (Linux arm64, Android):** the second installer on the release page,
 Racer-Builds-Installer, or `./setup-builds.sh` / `tools\setup-builds.ps1`, builds the game in Docker for a Raspberry Pi 5 or
@@ -226,7 +226,7 @@ cd build/RelWithDebInfo && ./SWE1Racer.exe
 
 ## Playing
 
-The exe opens a launcher: **Play**, **Host a game** / **Join** for netplay, and **Settings** (controls, graphics, netplay). In game, **Esc** or the controller's **Back** button opens the menu (Resume, Settings, Quit). `--play` skips the launcher. The game keeps running behind the menu.
+The exe opens a launcher: **Play**, **Host a game** / **Join** for netplay, and **Settings** (controls, graphics, netplay). In game, **Esc** opens the menu (Resume, Settings, Quit); on Android the controller's **Back** button does. Every controller button can be bound to the game. `--play` skips the launcher. The game keeps running behind the menu.
 
 | Launcher | In-game menu | Graphics settings |
 |---|---|---|
@@ -252,6 +252,7 @@ Settings change `swe1racer.json` (in the working directory, created on first run
 | graphics | `texturePacks` | load packs from `texture-packs/` (default `true`) |
 | graphics | `developerMode` | RT64 inspector, including texture dumping |
 | input | `deadzone` | stick deadzone, `0.15` by default |
+| input | `stickSensitivity` | `1.0` by default; lower (down to `0.3`) needs more of the stick's travel to reach full lock, for finer steering |
 | input | `players[0..3].device` | `auto` (default), `controller` (with `controller`: index), `keyboard`, `none` |
 | input | `controllerBindings` / `keyboardBindings` | N64 button name to a list of SDL inputs, e.g. `"A": ["a", "+righttrigger"]` or `"A": ["Space"]` |
 | audio | `volume` | `0` (muted) to `1`, `0.8` by default |
