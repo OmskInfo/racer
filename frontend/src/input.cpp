@@ -232,8 +232,10 @@ bool input_get(int port, uint16_t* buttons, float* x, float* y) {
     }
     if (s.pad) {
         auto held = [&](int dir) { for (const PadInput& in : g_stick_pad[dir]) if (pad_held(s.pad, in)) return true; return false; };
-        *y += (held(0) ? 1.0f : 0.0f) - (held(1) ? 1.0f : 0.0f);
-        *x += (held(3) ? 1.0f : 0.0f) - (held(2) ? 1.0f : 0.0f);
+        // Racer binds the d-pad to the stick too. A generic pad in digital mode reports its stick as the
+        // d-pad, so the sensitivity applies here as well.
+        *y += ((held(0) ? 1.0f : 0.0f) - (held(1) ? 1.0f : 0.0f)) * g_stick_sensitivity;
+        *x += ((held(3) ? 1.0f : 0.0f) - (held(2) ? 1.0f : 0.0f)) * g_stick_sensitivity;
         // Radial deadzone, rescaled so the stick still reaches full deflection.
         float sx = axis(s.pad, SDL_CONTROLLER_AXIS_LEFTX), sy = -axis(s.pad, SDL_CONTROLLER_AXIS_LEFTY);
         float mag = std::sqrt(sx * sx + sy * sy);
