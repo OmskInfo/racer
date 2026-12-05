@@ -45,6 +45,11 @@ ultramodern::gfx_callbacks_t::gfx_data_t create_gfx() {
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
     // Keep reading controllers when the window isn't focused (remote desktop, a second monitor).
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+#if defined(__APPLE__)
+    // With a generic USB pad, SDL's HIDAPI drivers wrote past an SDL buffer on macOS 11 and crashed at
+    // random (Beetle Adventure Racing port). SDL_JOYSTICK_HIDAPI=1 in the environment still turns them on.
+    SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI, "0");
+#endif
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_AUDIO) < 0) {
         fprintf(stderr, "Failed to initialize SDL2: %s\n", SDL_GetError());
         std::exit(1);

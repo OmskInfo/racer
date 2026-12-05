@@ -18,9 +18,15 @@ jobs:
       - if: runner.os == 'macOS'
         run: brew install ninja sdl2
       - run: |
-          for t in N64ModernRuntime rt64; do git clone -q --recurse-submodules --branch main https://github.com/sp00nznet/$t deps/$t; done
+          for t in N64Recomp N64ModernRuntime rt64; do git clone -q --recurse-submodules --branch main https://github.com/sp00nznet/$t deps/$t; done
           mkdir -p RecompiledFuncs && echo 'int recomp_stand_in;' > RecompiledFuncs/stub.c && touch rsp/aspMain.cpp
+      - if: runner.os == 'macOS'
+        run: scripts/macos-patch-deps.sh
       - run: |
           compilers=; [ "$RUNNER_OS" = Linux ] && compilers="-DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++"
+          # macOS: the Intel Big Sur target setup.sh builds on such a Mac (docs/BUILD_MACOS.md).
+          [ "$RUNNER_OS" = macOS ] && compilers="-DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DCMAKE_OSX_ARCHITECTURES=x86_64"
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo $compilers
           cmake --build build --target n64frontend CMakeFiles/SWE1Racer.dir/src/main.cpp.o
+      - if: runner.os == 'macOS'
+        run: cmake --build build --target plume librecomp ultramodern
